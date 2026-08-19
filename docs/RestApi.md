@@ -5,6 +5,8 @@ All URIs are relative to *https://rest.iad-01.braze.com*
 | Method | HTTP request | Description |
 | ------ | ------------ | ----------- |
 | [**delete_users**](RestApi.md#delete_users) | **POST** /users/delete |  |
+| [**export_user_ids**](RestApi.md#export_user_ids) | **POST** /users/export/ids |  |
+| [**merge_users**](RestApi.md#merge_users) | **POST** /users/merge |  |
 | [**identify_users**](RestApi.md#identify_users) | **POST** /users/identify |  |
 | [**new_user_aliases**](RestApi.md#new_user_aliases) | **POST** /users/alias/new |  |
 | [**remove_external_ids**](RestApi.md#remove_external_ids) | **POST** /users/external_ids/remove |  |
@@ -425,3 +427,63 @@ end
 - **Content-Type**: application/json
 - **Accept**: application/json
 
+## merge_users
+
+> <Object> merge_users(body)
+
+Merge one user profile into another. Asynchronous: a 202 means the batch was accepted, not applied —
+verify with `export_user_ids`. At most 50 `merge_updates` per request, `ArgumentError` above that.
+
+### Examples
+
+```ruby
+api_instance = BrazeClient::RestApi.new
+
+begin
+  result = api_instance.merge_users({
+    :merge_updates => [{
+      :identifier_to_merge => { :external_id => "old_user_id" },
+      :identifier_to_keep => { :external_id => "surviving_user_id" },
+    }]
+  })
+  p result # => { :message => "success" }
+rescue BrazeClient::RateLimitError => e
+  puts "Rate limited: #{e.code}"
+rescue BrazeClient::ApiError => e
+  puts "Error when calling RestApi->merge_users: #{e}"
+end
+```
+
+### Return type
+
+**Object** — the parsed response body as a Hash with symbol keys.
+
+## export_user_ids
+
+> <Object> export_user_ids(body)
+
+Export user profiles by identifier. At most 50 `external_ids` or `user_aliases` per request,
+`ArgumentError` above that. `fields_to_export` is required for workspaces onboarded on or after
+2024-08-22.
+
+### Examples
+
+```ruby
+api_instance = BrazeClient::RestApi.new
+
+begin
+  result = api_instance.export_user_ids({
+    :external_ids => ["user123"],
+    :fields_to_export => ["external_id", "email", "custom_attributes"],
+  })
+  p result[:users]
+  p result[:invalid_user_ids]
+rescue BrazeClient::ApiError => e
+  puts "Error when calling RestApi->export_user_ids: #{e}"
+end
+```
+
+### Return type
+
+**Object** — the parsed response body as a Hash with symbol keys. Not a model class, because the
+exported fields depend on `fields_to_export` and on workspace-specific custom attributes.

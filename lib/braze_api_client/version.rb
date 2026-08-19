@@ -11,5 +11,5 @@ OpenAPI Generator version: 5.2.1
 =end
 
 module BrazeClient
-  VERSION = '0.1.1'
+  VERSION = '0.2.0'
 end

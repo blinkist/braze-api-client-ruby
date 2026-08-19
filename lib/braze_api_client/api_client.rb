@@ -62,9 +62,10 @@ module BrazeClient
           fail ApiError.new(:code => 0,
                             :message => response.return_message)
         else
-          fail ApiError.new(:code => response.code,
-                            :response_headers => response.headers,
-                            :response_body => response.body),
+          error_class = (response.code == 429) ? RateLimitError : ApiError
+          fail error_class.new(:code => response.code,
+                               :response_headers => response.headers,
+                               :response_body => response.body),
                response.status_message
         end
       end
