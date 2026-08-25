@@ -12,9 +12,10 @@ describe 'RestApi endpoints' do
     end
   end
 
-  def stub_braze(path, status: 200, body: { message: 'success' })
+  def stub_braze(path, status: 200, body: { message: 'success' }, headers: {})
     stub_request(:post, "https://#{host}#{path}")
-      .to_return(status: status, body: body.to_json, headers: { 'Content-Type' => 'application/json' })
+      .to_return(status: status, body: body.to_json,
+                 headers: { 'Content-Type' => 'application/json' }.merge(headers))
   end
 
   describe 'merge_users' do
@@ -49,6 +50,22 @@ describe 'RestApi endpoints' do
 
       expect { api.merge_users(merge_updates: merge_updates) }
         .to raise_error(BrazeClient::RateLimitError) { |error| expect(error.code).to eq(429) }
+    end
+
+    it 'reads Retry-After when Braze sends one' do
+      stub_braze('/users/merge', status: 429, body: { message: 'Over rate limit' },
+                                 headers: { 'Retry-After' => '30' })
+
+      expect { api.merge_users(merge_updates: merge_updates) }
+        .to raise_error(BrazeClient::RateLimitError) { |error| expect(error.retry_after).to eq(30) }
+    end
+
+    it 'returns no retry_after rather than zero when the header is unusable' do
+      stub_braze('/users/merge', status: 429, body: { message: 'Over rate limit' },
+                                 headers: { 'Retry-After' => 'later' })
+
+      expect { api.merge_users(merge_updates: merge_updates) }
+        .to raise_error(BrazeClient::RateLimitError) { |error| expect(error.retry_after).to be_nil }
     end
   end
 

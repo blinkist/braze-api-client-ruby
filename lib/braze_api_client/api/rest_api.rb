@@ -435,9 +435,12 @@ module BrazeClient
       if @api_client.config.client_side_validation && body.nil?
         fail ArgumentError, "Missing the required parameter 'body' when calling RestApi.merge_users"
       end
-      if @api_client.config.client_side_validation && batch_size(body, 'merge_updates') > MERGE_UPDATES_LIMIT
-        fail ArgumentError, "Braze accepts at most #{MERGE_UPDATES_LIMIT} 'merge_updates' per request, " \
-                            "got #{batch_size(body, 'merge_updates')}"
+      if @api_client.config.client_side_validation
+        merge_updates = batch_size(body, 'merge_updates')
+        if merge_updates > MERGE_UPDATES_LIMIT
+          fail ArgumentError, "Braze accepts at most #{MERGE_UPDATES_LIMIT} 'merge_updates' per request, " \
+                              "got #{merge_updates}"
+        end
       end
       # resource path
       local_var_path = '/users/merge'
