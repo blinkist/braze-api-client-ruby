@@ -236,6 +236,9 @@ end
 
 ## Rate limits and batch caps
 
+Only `/users/track`, `/users/merge` and `/users/export/ids` enforce their cap client-side; the rest are
+documented here but not checked, so Braze rejects an oversized batch itself.
+
 Braze limits per endpoint group, not globally ([reference](https://www.braze.com/docs/api/api_limits/)).
 The numbers that constrain callers of this gem:
 

@@ -67,6 +67,30 @@ describe 'RestApi endpoints' do
       expect { api.merge_users(merge_updates: merge_updates) }
         .to raise_error(BrazeClient::RateLimitError) { |error| expect(error.retry_after).to be_nil }
     end
+
+    it 'accepts exactly the documented maximum' do
+      stub_braze('/users/merge')
+
+      at_limit = Array.new(50) do |i|
+        { identifier_to_merge: { external_id: "old#{i}" }, identifier_to_keep: { external_id: "new#{i}" } }
+      end
+
+      expect { api.merge_users(merge_updates: at_limit) }.not_to raise_error
+    end
+
+    it 'counts string keys as well as symbol keys' do
+      over_limit = Array.new(51) { { identifier_to_merge: {}, identifier_to_keep: {} } }
+
+      expect { api.merge_users('merge_updates' => over_limit) }.to raise_error(ArgumentError, /at most 50/)
+      expect(WebMock).not_to have_requested(:post, "https://#{host}/users/merge")
+    end
+
+    it 'skips the guard when client-side validation is off' do
+      config.client_side_validation = false
+      stub_braze('/users/merge')
+
+      expect { api.merge_users(merge_updates: Array.new(51) { {} }) }.not_to raise_error
+    end
   end
 
   describe 'export_user_ids' do
@@ -80,10 +104,19 @@ describe 'RestApi endpoints' do
         .with(body: { external_ids: ['a'], fields_to_export: %w[external_id email] }.to_json)
     end
 
-    it 'rejects more than 50 identifiers before making a request' do
-      expect { api.export_user_ids(external_ids: Array.new(30, 'a'), user_aliases: Array.new(21, {})) }
-        .to raise_error(ArgumentError, /at most 50 'external_ids' or 'user_aliases'/)
+    it 'rejects more than 50 of one identifier type before making a request' do
+      expect { api.export_user_ids(external_ids: Array.new(51, 'a')) }
+        .to raise_error(ArgumentError, /at most 50 'external_ids'/)
+      expect { api.export_user_ids(user_aliases: Array.new(51, {})) }
+        .to raise_error(ArgumentError, /at most 50 'user_aliases'/)
       expect(WebMock).not_to have_requested(:post, "https://#{host}/users/export/ids")
+    end
+
+    it 'allows both identifier types up to the cap each, since Braze counts them separately' do
+      stub_braze('/users/export/ids')
+
+      expect { api.export_user_ids(external_ids: Array.new(50, 'a'), user_aliases: Array.new(50, {})) }
+        .not_to raise_error
     end
   end
 

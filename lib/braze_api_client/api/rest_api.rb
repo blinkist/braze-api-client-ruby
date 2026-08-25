@@ -510,10 +510,13 @@ module BrazeClient
         fail ArgumentError, "Missing the required parameter 'body' when calling RestApi.export_user_ids"
       end
       if @api_client.config.client_side_validation
-        identifiers = batch_size(body, 'external_ids') + batch_size(body, 'user_aliases')
-        if identifiers > EXPORT_IDS_LIMIT
-          fail ArgumentError, "Braze accepts at most #{EXPORT_IDS_LIMIT} 'external_ids' or 'user_aliases' " \
-                              "per /users/export/ids request, got #{identifiers}"
+        # Braze caps each identifier array separately, not their sum.
+        %w[external_ids user_aliases].each do |key|
+          identifiers = batch_size(body, key)
+          next if identifiers <= EXPORT_IDS_LIMIT
+
+          fail ArgumentError, "Braze accepts at most #{EXPORT_IDS_LIMIT} '#{key}' per " \
+                              "/users/export/ids request, got #{identifiers}"
         end
       end
       # resource path
@@ -560,12 +563,12 @@ module BrazeClient
 
     private
 
-      # Callers pass plain hashes with either symbol or string keys.
-      def batch_size(body, key)
-        return 0 unless body.is_a?(Hash)
+    # Callers pass plain hashes with either symbol or string keys.
+    def batch_size(body, key)
+      return 0 unless body.is_a?(Hash)
 
-        value = body[key.to_sym] || body[key.to_s]
-        value.is_a?(Array) ? value.size : 0
-      end
+      value = body[key.to_sym] || body[key.to_s]
+      value.is_a?(Array) ? value.size : 0
+    end
   end
 end
