@@ -129,7 +129,7 @@ array — see the [endpoint docs](https://www.braze.com/docs/api/endpoints/user_
 
 ### Export users by identifier
 
-`POST /users/export/ids` returns the current state of up to 50 profiles. `fields_to_export` is
+`POST /users/export/ids` returns the current state of up to 50 profiles per identifier type. `fields_to_export` is
 required for workspaces onboarded on or after 2024-08-22 and also unlocks a higher rate limit.
 The response is returned as a plain Hash because the exported fields are workspace-specific.
 
@@ -247,7 +247,7 @@ The numbers that constrain callers of this gem:
 | `/users/track` | 75 objects combined across the three arrays | 3,000 requests / 3 s burst |
 | `/users/merge` | 50 `merge_updates` | 20,000 / min, shared with delete, alias/new, alias/update, identify |
 | `/users/delete` | 50 identifiers, one identifier type per request | shared 20,000 / min pool |
-| `/users/export/ids` | 50 `external_ids` or `user_aliases` | 250 / min (workspaces from 2024-08-22), else 2,500 / min |
+| `/users/export/ids` | 50 `external_ids` and 50 `user_aliases`, counted separately | 250 / min (workspaces from 2024-08-22), else 2,500 / min |
 | `/users/alias/new` | 50 aliases | shared 20,000 / min pool |
 | `/users/identify` | 50 aliases | shared 20,000 / min pool |
 | `/users/external_ids/rename` | 50 rename objects | 1,000 / min |

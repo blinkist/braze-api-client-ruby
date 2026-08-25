@@ -431,40 +431,30 @@ module BrazeClient
       if @api_client.config.debugging
         @api_client.config.logger.debug 'Calling API: RestApi.merge_users ...'
       end
-      # verify the required parameter 'body' is set
       if @api_client.config.client_side_validation && body.nil?
         fail ArgumentError, "Missing the required parameter 'body' when calling RestApi.merge_users"
       end
       if @api_client.config.client_side_validation
-        merge_updates = batch_size(body, 'merge_updates')
-        if merge_updates > MERGE_UPDATES_LIMIT
+        count = batch_size(body, 'merge_updates')
+        if count > MERGE_UPDATES_LIMIT
           fail ArgumentError, "Braze accepts at most #{MERGE_UPDATES_LIMIT} 'merge_updates' per request, " \
-                              "got #{merge_updates}"
+                              "got #{count}"
         end
       end
-      # resource path
       local_var_path = '/users/merge'
 
-      # query parameters
       query_params = opts[:query_params] || {}
 
-      # header parameters
       header_params = opts[:header_params] || {}
-      # HTTP header 'Accept' (if needed)
       header_params['Accept'] = @api_client.select_header_accept(['application/json'])
-      # HTTP header 'Content-Type'
       header_params['Content-Type'] = @api_client.select_header_content_type(['application/json'])
 
-      # form parameters
       form_params = opts[:form_params] || {}
 
-      # http body (model)
       post_body = opts[:debug_body] || @api_client.object_to_http_body(body)
 
-      # return_type
       return_type = opts[:debug_return_type] || 'Object'
 
-      # auth_names
       auth_names = opts[:debug_auth_names] || ['bearerAuth']
 
       new_options = opts.merge(
@@ -488,7 +478,7 @@ module BrazeClient
     # a whitelisting model because the exported fields are workspace-specific.
     # Rate limit: 250 requests/minute for workspaces onboarded on or after 2024-08-22,
     # 2,500/minute for older ones.
-    # @param body [Object] Hash with 'external_ids' and/or 'user_aliases' (max 50 combined) and
+    # @param body [Object] Hash with 'external_ids' and/or 'user_aliases' (max 50 each) and
     #   'fields_to_export' — required for workspaces onboarded on or after 2024-08-22
     # @param [Hash] opts the optional parameters
     # @return [Object]
@@ -505,43 +495,33 @@ module BrazeClient
       if @api_client.config.debugging
         @api_client.config.logger.debug 'Calling API: RestApi.export_user_ids ...'
       end
-      # verify the required parameter 'body' is set
       if @api_client.config.client_side_validation && body.nil?
         fail ArgumentError, "Missing the required parameter 'body' when calling RestApi.export_user_ids"
       end
       if @api_client.config.client_side_validation
         # Braze caps each identifier array separately, not their sum.
         %w[external_ids user_aliases].each do |key|
-          identifiers = batch_size(body, key)
-          next if identifiers <= EXPORT_IDS_LIMIT
+          count = batch_size(body, key)
+          next if count <= EXPORT_IDS_LIMIT
 
           fail ArgumentError, "Braze accepts at most #{EXPORT_IDS_LIMIT} '#{key}' per " \
-                              "/users/export/ids request, got #{identifiers}"
+                              "/users/export/ids request, got #{count}"
         end
       end
-      # resource path
       local_var_path = '/users/export/ids'
 
-      # query parameters
       query_params = opts[:query_params] || {}
 
-      # header parameters
       header_params = opts[:header_params] || {}
-      # HTTP header 'Accept' (if needed)
       header_params['Accept'] = @api_client.select_header_accept(['application/json'])
-      # HTTP header 'Content-Type'
       header_params['Content-Type'] = @api_client.select_header_content_type(['application/json'])
 
-      # form parameters
       form_params = opts[:form_params] || {}
 
-      # http body (model)
       post_body = opts[:debug_body] || @api_client.object_to_http_body(body)
 
-      # return_type
       return_type = opts[:debug_return_type] || 'Object'
 
-      # auth_names
       auth_names = opts[:debug_auth_names] || ['bearerAuth']
 
       new_options = opts.merge(
