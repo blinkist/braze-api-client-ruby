@@ -14,9 +14,9 @@ require 'cgi'
 
 module BrazeClient
   class RestApi
-    # Documented per-request caps (https://www.braze.com/docs/api/endpoints/). Braze rejects
-    # oversized batches wholesale, so exceeding one loses the entire request.
-    TRACK_OBJECTS_LIMIT = 75 # combined across attributes, events and purchases
+    # Guarded because Braze rejects an oversized batch whole, losing the entire request. Only on
+    # the endpoints this fork adds: guarding track_users would change behaviour for existing
+    # callers, and legacy contracts are allowed a larger batch than current ones.
     MERGE_UPDATES_LIMIT = 50
     EXPORT_IDS_LIMIT = 50
 
@@ -360,13 +360,6 @@ module BrazeClient
       # verify the required parameter 'body' is set
       if @api_client.config.client_side_validation && body.nil?
         fail ArgumentError, "Missing the required parameter 'body' when calling RestApi.track_users"
-      end
-      if @api_client.config.client_side_validation
-        total = %w[attributes events purchases].sum { |key| batch_size(body, key) }
-        if total > TRACK_OBJECTS_LIMIT
-          fail ArgumentError, "Braze accepts at most #{TRACK_OBJECTS_LIMIT} objects across " \
-                              "'attributes', 'events' and 'purchases' per /users/track request, got #{total}"
-        end
       end
       # resource path
       local_var_path = '/users/track'

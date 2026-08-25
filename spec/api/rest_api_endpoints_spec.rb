@@ -131,13 +131,5 @@ describe 'RestApi endpoints' do
       expect(WebMock).to have_requested(:post, "https://#{host}/users/track")
     end
 
-    it 'rejects more than 75 objects across attributes, events and purchases' do
-      expect do
-        api.track_users(attributes: Array.new(40, { external_id: 'a' }),
-                        events: Array.new(30, { external_id: 'a' }),
-                        purchases: Array.new(6, { external_id: 'a' }))
-      end.to raise_error(ArgumentError, /at most 75 objects/)
-      expect(WebMock).not_to have_requested(:post, "https://#{host}/users/track")
-    end
   end
 end

@@ -11,7 +11,8 @@ Track users, send messages, export data, and more
 > - `merge_users` — `POST /users/merge`
 > - `export_user_ids` — `POST /users/export/ids`
 > - `BrazeClient::RateLimitError` raised on HTTP 429 (subclass of `ApiError`, so existing rescues still catch it)
-> - `ArgumentError` raised before the HTTP call when a request exceeds a documented Braze batch cap
+> - `ArgumentError` raised before the HTTP call when `merge_users` or `export_user_ids` exceeds a documented
+>   batch cap (opt out with `config.client_side_validation = false`)
 > - Ruby >= 3.4
 
 ## Installation
@@ -63,7 +64,7 @@ end
 ## Endpoints
 ### Track users
 
-You can use the `/users/track` [endpoint](https://www.braze.com/docs/api/endpoints/user_data/post_user_track/) to record custom events, purchases, and update user profile attributes. Braze accepts at most **75 objects combined** across `attributes`, `events` and `purchases` per request; `track_users` raises `ArgumentError` above that instead of letting Braze reject the whole batch.
+You can use the `/users/track` [endpoint](https://www.braze.com/docs/api/endpoints/user_data/post_user_track/) to record custom events, purchases, and update user profile attributes. Braze accepts at most **75 objects combined** across `attributes`, `events` and `purchases` per request (legacy contracts get 75 of each). This is not enforced client-side — Braze rejects an oversized batch itself.
 
 ```ruby
 braze_api = BrazeClient::RestApi.new
@@ -236,8 +237,9 @@ end
 
 ## Rate limits and batch caps
 
-Only `/users/track`, `/users/merge` and `/users/export/ids` enforce their cap client-side; the rest are
-documented here but not checked, so Braze rejects an oversized batch itself.
+Only `/users/merge` and `/users/export/ids` enforce their cap client-side, and both are new in this fork
+so nothing can regress. Everything else is documented here but not checked. To bypass a guard, set
+`config.client_side_validation = false` — note that also disables the nil-body checks.
 
 Braze limits per endpoint group, not globally ([reference](https://www.braze.com/docs/api/api_limits/)).
 The numbers that constrain callers of this gem:
