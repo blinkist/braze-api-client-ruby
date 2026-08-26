@@ -14,6 +14,12 @@ require 'cgi'
 
 module BrazeClient
   class RestApi
+    # Guarded because Braze rejects an oversized batch whole, losing the entire request. Only on
+    # the endpoints this fork adds: guarding track_users would change behaviour for existing
+    # callers, and legacy contracts are allowed a larger batch than current ones.
+    MERGE_UPDATES_LIMIT = 50
+    EXPORT_IDS_LIMIT = 50
+
     attr_accessor :api_client
 
     def initialize(api_client = ApiClient.default)
@@ -395,6 +401,147 @@ module BrazeClient
         @api_client.config.logger.debug "API called: RestApi#track_users\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
       end
       return data, status_code, headers
+    end
+
+    # Merge one user profile into another. Asynchronous: a 202 only means Braze accepted the
+    # batch, so verify the outcome with export_user_ids.
+    # Rate limit: 20,000 requests/minute, shared with /users/delete, /users/alias/new,
+    # /users/alias/update and /users/identify.
+    # @param body [Object] Hash with a 'merge_updates' array of
+    #   { identifier_to_merge:, identifier_to_keep: } objects (max 50)
+    # @param [Hash] opts the optional parameters
+    # @return [Object]
+    def merge_users(body, opts = {})
+      data, _status_code, _headers = merge_users_with_http_info(body, opts)
+      data
+    end
+
+    # Merge one user profile into another
+    # @param body [Object]
+    # @param [Hash] opts the optional parameters
+    # @return [Array<(Object, Integer, Hash)>] response data, response status code and response headers
+    def merge_users_with_http_info(body, opts = {})
+      if @api_client.config.debugging
+        @api_client.config.logger.debug 'Calling API: RestApi.merge_users ...'
+      end
+      if @api_client.config.client_side_validation && body.nil?
+        fail ArgumentError, "Missing the required parameter 'body' when calling RestApi.merge_users"
+      end
+      if @api_client.config.client_side_validation
+        count = batch_size(body, 'merge_updates')
+        if count > MERGE_UPDATES_LIMIT
+          fail ArgumentError, "Braze accepts at most #{MERGE_UPDATES_LIMIT} 'merge_updates' per request, " \
+                              "got #{count}"
+        end
+      end
+      local_var_path = '/users/merge'
+
+      query_params = opts[:query_params] || {}
+
+      header_params = opts[:header_params] || {}
+      header_params['Accept'] = @api_client.select_header_accept(['application/json'])
+      header_params['Content-Type'] = @api_client.select_header_content_type(['application/json'])
+
+      form_params = opts[:form_params] || {}
+
+      post_body = opts[:debug_body] || @api_client.object_to_http_body(body)
+
+      return_type = opts[:debug_return_type] || 'Object'
+
+      auth_names = opts[:debug_auth_names] || ['bearerAuth']
+
+      new_options = opts.merge(
+        :operation => :"RestApi.merge_users",
+        :header_params => header_params,
+        :query_params => query_params,
+        :form_params => form_params,
+        :body => post_body,
+        :auth_names => auth_names,
+        :return_type => return_type
+      )
+
+      data, status_code, headers = @api_client.call_api(:POST, local_var_path, new_options)
+      if @api_client.config.debugging
+        @api_client.config.logger.debug "API called: RestApi#merge_users\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
+      end
+      return data, status_code, headers
+    end
+
+    # Export user profiles by identifier. The response is returned as a plain Hash rather than
+    # a whitelisting model because the exported fields are workspace-specific.
+    # Rate limit: 250 requests/minute for workspaces onboarded on or after 2024-08-22,
+    # 2,500/minute for older ones.
+    # @param body [Object] Hash with 'external_ids' and/or 'user_aliases' (max 50 each) and
+    #   'fields_to_export' — required for workspaces onboarded on or after 2024-08-22
+    # @param [Hash] opts the optional parameters
+    # @return [Object]
+    def export_user_ids(body, opts = {})
+      data, _status_code, _headers = export_user_ids_with_http_info(body, opts)
+      data
+    end
+
+    # Export user profiles by identifier
+    # @param body [Object]
+    # @param [Hash] opts the optional parameters
+    # @return [Array<(Object, Integer, Hash)>] response data, response status code and response headers
+    def export_user_ids_with_http_info(body, opts = {})
+      if @api_client.config.debugging
+        @api_client.config.logger.debug 'Calling API: RestApi.export_user_ids ...'
+      end
+      if @api_client.config.client_side_validation && body.nil?
+        fail ArgumentError, "Missing the required parameter 'body' when calling RestApi.export_user_ids"
+      end
+      if @api_client.config.client_side_validation
+        # Braze caps each identifier array separately, not their sum.
+        %w[external_ids user_aliases].each do |key|
+          count = batch_size(body, key)
+          next if count <= EXPORT_IDS_LIMIT
+
+          fail ArgumentError, "Braze accepts at most #{EXPORT_IDS_LIMIT} '#{key}' per " \
+                              "/users/export/ids request, got #{count}"
+        end
+      end
+      local_var_path = '/users/export/ids'
+
+      query_params = opts[:query_params] || {}
+
+      header_params = opts[:header_params] || {}
+      header_params['Accept'] = @api_client.select_header_accept(['application/json'])
+      header_params['Content-Type'] = @api_client.select_header_content_type(['application/json'])
+
+      form_params = opts[:form_params] || {}
+
+      post_body = opts[:debug_body] || @api_client.object_to_http_body(body)
+
+      return_type = opts[:debug_return_type] || 'Object'
+
+      auth_names = opts[:debug_auth_names] || ['bearerAuth']
+
+      new_options = opts.merge(
+        :operation => :"RestApi.export_user_ids",
+        :header_params => header_params,
+        :query_params => query_params,
+        :form_params => form_params,
+        :body => post_body,
+        :auth_names => auth_names,
+        :return_type => return_type
+      )
+
+      data, status_code, headers = @api_client.call_api(:POST, local_var_path, new_options)
+      if @api_client.config.debugging
+        @api_client.config.logger.debug "API called: RestApi#export_user_ids\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
+      end
+      return data, status_code, headers
+    end
+
+    private
+
+    # Callers pass plain hashes with either symbol or string keys.
+    def batch_size(body, key)
+      return 0 unless body.is_a?(Hash)
+
+      value = body[key.to_sym] || body[key.to_s]
+      value.is_a?(Array) ? value.size : 0
     end
   end
 end

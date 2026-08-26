@@ -19,17 +19,18 @@ Gem::Specification.new do |s|
   s.name        = "braze_api_client"
   s.version     = BrazeClient::VERSION
   s.platform    = Gem::Platform::RUBY
-  s.authors     = ["OpenAPI-Generator"]
+  s.authors     = ["OpenAPI-Generator", "Blinkist"]
   s.email       = [""]
-  s.homepage    = "https://openapi-generator.tech"
+  s.homepage    = "https://github.com/blinkist/braze-api-client-ruby"
   s.summary     = "Braze Ruby Gem"
   s.description = "Track users, send messages, export data, and more"
   s.license     = "Unlicense"
-  s.required_ruby_version = ">= 2.4"
+  s.required_ruby_version = ">= 3.4"
 
   s.add_runtime_dependency 'typhoeus', '~> 1.0', '>= 1.0.1'
 
-  s.add_development_dependency 'rspec', '~> 3.6', '>= 3.6.0'
+  s.add_development_dependency 'rspec', '~> 3.13'
+  s.add_development_dependency 'webmock', '~> 3.25'
 
   s.files         = `find *`.split("\n").uniq.sort.select { |f| !f.empty? }
   s.test_files    = `find spec/*`.split("\n")

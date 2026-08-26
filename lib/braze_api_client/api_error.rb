@@ -54,4 +54,17 @@ module BrazeClient
       msg
     end
   end
+
+  # Braze rate limits per endpoint group. Raised separately so callers can back off instead of
+  # treating a 429 as a hard failure; this gem deliberately has no retry loop of its own.
+  class RateLimitError < ApiError
+    # Braze does not document a Retry-After header, so callers must not rely on this. Anything
+    # non-numeric or non-positive returns nil rather than 0, which a caller could read as
+    # "retry immediately".
+    def retry_after
+      value = response_headers && (response_headers['Retry-After'] || response_headers['retry-after'])
+      seconds = Integer(value, exception: false)
+      seconds if seconds && seconds > 0
+    end
+  end
 end
